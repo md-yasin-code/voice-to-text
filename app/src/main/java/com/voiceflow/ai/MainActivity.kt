@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.voiceflow.ai.overlay.FloatingOverlayService
 import com.voiceflow.ai.speech.SpeechController
+import com.voiceflow.ai.ai.AiCleanupClient
+import com.voiceflow.ai.accessibility.TextInsertionService
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +48,8 @@ private fun VoiceFlowHome() {
     var transcript by remember { mutableStateOf("") }
     var listening by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Ready when you are") }
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
     val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             speech.start(onPartial = { transcript = it }, onFinal = { transcript = it; listening = false; status = "Transcription complete" }, onError = { status = it; listening = false })
@@ -68,7 +73,24 @@ private fun VoiceFlowHome() {
                         Text(status, color = Color(0xFF9EABC4), fontSize = 13.sp)
                         Text(transcript.ifBlank { "Your transcription will appear here. Tap the microphone and start speaking naturally." }, color = if (transcript.isBlank()) Color(0xFF73819D) else Color.White, fontSize = 17.sp, lineHeight = 25.sp)
                         Spacer(Modifier.weight(1f))
-                        OutlinedButton(onClick = { transcript = "" }, enabled = transcript.isNotBlank()) { Text("Clear text") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { transcript = "" }, enabled = transcript.isNotBlank()) { Text("Clear") }
+                            Button(onClick = {
+                                if (transcript.isNotBlank()) {
+                                    val inserted = TextInsertionService.insert(transcript)
+                                    status = if (inserted) "Inserted into focused field" else "Enable VoiceFlow text insertion in Accessibility settings and focus an editable field."
+                                }
+                            }, enabled = transcript.isNotBlank()) { Text("Insert") }
+                        }
+                        OutlinedButton(onClick = {
+                            if (transcript.isNotBlank()) scope.launch {
+                                busy = true; status = "AI is polishing your text…"
+                                runCatching { AiCleanupClient.cleanup(transcript) }
+                                    .onSuccess { transcript = it; status = "Text refined by AI" }
+                                    .onFailure { status = "AI cleanup unavailable: " + (it.message ?: "check backend URL") }
+                                busy = false
+                            }
+                        }, enabled = transcript.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Working…" else "Polish with AI") }
                     }
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
