@@ -1,0 +1,33 @@
+name: Manual APK Build
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: APK variant
+        required: true
+        type: choice
+        options: [debug, release]
+        default: debug
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
+      - name: Build selected APK
+        run: |
+          if [ "${{ inputs.build_type }}" = "release" ]; then gradle --no-daemon assembleRelease; else gradle --no-daemon assembleDebug; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceflow-${{ inputs.build_type }}-apk
+          path: app/build/outputs/apk/${{ inputs.build_type }}/*.apk
+          if-no-files-found: error
