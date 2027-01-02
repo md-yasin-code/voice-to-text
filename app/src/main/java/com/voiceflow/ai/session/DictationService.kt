@@ -10,11 +10,23 @@ class DictationService : Service() {
     private var recognizer: SpeechRecognizer? = null
     private val handler = Handler(Looper.getMainLooper())
     private var startedAt = 0L
+    private var stopRequestedAt = 0L
+    private var peakPssKb = 0
     private var ended = false
-    private val hardStop = Runnable { finish("Timeout: 30-second cap") }
+    private val memorySampler = object : Runnable {
+        override fun run() {
+            if (!ended) {
+                val info = android.os.Debug.MemoryInfo()
+                android.os.Debug.getMemoryInfo(info)
+                peakPssKb = maxOf(peakPssKb, info.totalPss)
+                handler.postDelayed(this, 250L)
+            }
+        }
+    }
+    private val hardStop = Runnable { requestStop() }
     override fun onCreate() { super.onCreate(); createChannel() }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) { ACTION_STOP -> finish("Stopped manually"); ACTION_START -> startRecognition() }
+        when (intent?.action) { ACTION_STOP -> requestStop(); ACTION_START -> startRecognition() }
         return START_NOT_STICKY
     }
     private fun startRecognition() {
@@ -27,6 +39,7 @@ class DictationService : Service() {
         if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(NOTIFICATION_ID, n)
         startedAt = SystemClock.elapsedRealtime(); ended = false
         handler.postDelayed(hardStop, 30_000)
+        handler.post(memorySampler)
         publish("", "Listening… speak now")
         recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this).also { sr ->
             sr.setRecognitionListener(object : RecognitionListener {
@@ -34,15 +47,17 @@ class DictationService : Service() {
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() { handler.postDelayed({ if (!ended) sr.stopListening() }, 3_000) }
+                override fun onEndOfSpeech() { handler.postDelayed({ if (!ended) { stopRequestedAt = SystemClock.elapsedRealtime(); sr.stopListening() } }, 3_000) }
                 override fun onError(error: Int) { finish("Recognition error: $error") }
                 override fun onResults(results: Bundle?) {
                     val transcript = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                    val elapsed = SystemClock.elapsedRealtime() - startedAt
-                    val mem = android.os.Debug.MemoryInfo().also { android.os.Debug.getMemoryInfo(it) }
+                    val now = SystemClock.elapsedRealtime()
+                    if (stopRequestedAt == 0L) stopRequestedAt = now
+                    val stopToText = now - stopRequestedAt
+                    val total = now - startedAt
                     if (transcript.isBlank()) finish("No speech detected")
                     else {
-                        publish(transcript, "Done • ${elapsed} ms • PSS ${mem.totalPss} KB")
+                        publish(transcript, "Total ${total} ms • stop→text ${stopToText} ms • peak PSS ${peakPssKb} KB")
                         sendBroadcast(Intent(ACTION_INSERT).setPackage(packageName).putExtra("text", transcript))
                         finishForegroundOnly()
                     }
@@ -59,6 +74,13 @@ class DictationService : Service() {
             }
             sr.startListening(i)
         }
+    }
+    private fun requestStop() {
+        if (ended) return
+        val active = recognizer ?: run { finish("No active recording"); return }
+        if (stopRequestedAt == 0L) stopRequestedAt = SystemClock.elapsedRealtime()
+        handler.removeCallbacks(hardStop)
+        active.stopListening()
     }
     private fun finish(message: String) {
         if (ended) return
