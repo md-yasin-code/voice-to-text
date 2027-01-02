@@ -42,8 +42,15 @@ class TextInsertionService : AccessibilityService() {
             }
             if (firstDownAt != 0L && now - firstDownAt <= 400L) {
                 handler.removeCallbacksAndMessages(null); firstDownAt = 0L; firstConsumed = true; sessionActive = true
-                startForegroundService(Intent(this, DictationService::class.java).setAction(DictationService.ACTION_START))
-                vibrate(true); return true
+                try {
+                    startForegroundService(Intent(this, DictationService::class.java).setAction(DictationService.ACTION_START))
+                    vibrate(true)
+                } catch (_: RuntimeException) {
+                    sessionActive = false
+                    vibrate(false)
+                    android.widget.Toast.makeText(this, "Android এই মুহূর্তে background microphone চালু করতে দেয়নি। অ্যাপ খুলে Start চাপুন।", android.widget.Toast.LENGTH_LONG).show()
+                }
+                return true
             }
             firstDownAt = now; firstConsumed = true
             handler.postDelayed({
