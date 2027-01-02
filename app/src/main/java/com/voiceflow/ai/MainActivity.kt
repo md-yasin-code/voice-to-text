@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
         }
     }
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { BenchmarkScreen("", "Ready — on-device recognizer check") } }
-    override fun onStart() { super.onStart(); registerReceiver(updates, IntentFilter(DictationService.ACTION_UPDATE), RECEIVER_NOT_EXPORTED) }
+    override fun onStart() { super.onStart(); ContextCompat.registerReceiver(this, updates, IntentFilter(DictationService.ACTION_UPDATE), ContextCompat.RECEIVER_NOT_EXPORTED) }
     override fun onStop() { runCatching { unregisterReceiver(updates) }; super.onStop() }
     @Composable private fun BenchmarkScreen(initialText: String, initialStatus: String) {
         var text by remember { mutableStateOf(initialText) }
