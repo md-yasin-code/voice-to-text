@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -103,7 +104,12 @@ class MainActivity : ComponentActivity() {
                         Text("Offline Speech Studio", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                         Text("Private • On-device • বাংলা + English", color = Muted, style = MaterialTheme.typography.bodyMedium)
                     }
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp)) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        shape = RoundedCornerShape(24.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                        border = BorderStroke(1.dp, Color(0xFF26354A))
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("LOCAL MODEL", color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             Text("Whisper Large V3 Turbo · Q5_0", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -144,7 +150,12 @@ class MainActivity : ComponentActivity() {
                             ) { Text(if (installed) "Load model" else "Download & load model") }
                         }
                     }
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp)) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        shape = RoundedCornerShape(24.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                        border = BorderStroke(1.dp, Color(0xFF26354A))
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("TRANSCRIPTION", color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             Text("Recognition language", style = MaterialTheme.typography.titleSmall)
@@ -169,7 +180,12 @@ class MainActivity : ComponentActivity() {
                             Text("সর্বোচ্চ ৩০ সেকেন্ড • অডিও RAM-এ থাকে, ফাইলে লেখা হয় না", color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp)) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        shape = RoundedCornerShape(24.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                        border = BorderStroke(1.dp, Color(0xFF26354A))
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("YOUR TRANSCRIPT", color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             Text(transcript.ifBlank { "আপনার কথা এখানে টেক্সট হিসেবে দেখা যাবে।" }, style = MaterialTheme.typography.bodyLarge)
