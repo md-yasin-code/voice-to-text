@@ -2,6 +2,7 @@ package com.voiceflow.ai.accessibility
 import android.accessibilityservice.AccessibilityService
 import android.content.*
 import android.os.Bundle
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
@@ -16,6 +17,16 @@ class TextInsertionService : AccessibilityService() {
     private var firstDownAt = 0L
     private var firstConsumed = false
     private var sessionActive = false
+    private var volumeHeld = false
+    private val volumeRepeat = object : Runnable {
+        override fun run() {
+            if (volumeHeld && firstDownAt == 0L && !sessionActive) {
+                val audio = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+                audio.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_RAISE, 0)
+                handler.postDelayed(this, 120L)
+            }
+        }
+    }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
     override fun onKeyEvent(event: KeyEvent): Boolean {
@@ -23,6 +34,7 @@ class TextInsertionService : AccessibilityService() {
         val now = android.os.SystemClock.elapsedRealtime()
         if (event.action == KeyEvent.ACTION_DOWN) {
             if (event.repeatCount > 0) return firstConsumed
+            volumeHeld = true
             if (sessionActive) {
                 startService(Intent(this, DictationService::class.java).setAction(DictationService.ACTION_STOP))
                 sessionActive = false; return true
@@ -38,10 +50,13 @@ class TextInsertionService : AccessibilityService() {
                     val audio = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
                     audio.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_RAISE, 0)
                     firstDownAt = 0L; firstConsumed = false
+                    if (volumeHeld) handler.postDelayed(volumeRepeat, 120L)
                 }
             }, 400L)
             return true
         }
+        volumeHeld = false
+        handler.removeCallbacks(volumeRepeat)
         return firstConsumed
     }
     override fun onServiceConnected() {
