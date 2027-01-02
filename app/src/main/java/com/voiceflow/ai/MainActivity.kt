@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
             setContent { BenchmarkScreen(intent.getStringExtra("text").orEmpty(), intent.getStringExtra("status").orEmpty()) }
         }
     }
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { BenchmarkScreen("", "Ready — on-device recognizer check") } }
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { BenchmarkScreen(getSharedPreferences("benchmark_results", MODE_PRIVATE).getString("text", "").orEmpty(), getSharedPreferences("benchmark_results", MODE_PRIVATE).getString("status", "Ready — on-device recognizer check").orEmpty()) } }
     override fun onStart() { super.onStart(); ContextCompat.registerReceiver(this, updates, IntentFilter(DictationService.ACTION_UPDATE), ContextCompat.RECEIVER_NOT_EXPORTED) }
     override fun onStop() { runCatching { unregisterReceiver(updates) }; super.onStop() }
     @Composable private fun BenchmarkScreen(initialText: String, initialStatus: String) {
