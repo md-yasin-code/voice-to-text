@@ -90,6 +90,7 @@ class DictationService : Service() {
     }
     private fun finishForegroundOnly() { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
     private fun publish(text: String, status: String) {
+        getSharedPreferences("benchmark_results", MODE_PRIVATE).edit().putString("text", text).putString("status", status).apply()
         sendBroadcast(Intent(ACTION_UPDATE).setPackage(packageName).putExtra("text", text).putExtra("status", status))
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(status))
     }
