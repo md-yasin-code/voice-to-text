@@ -47,7 +47,7 @@ class DictationService : Service() {
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() { handler.postDelayed({ if (!ended) { stopRequestedAt = SystemClock.elapsedRealtime(); sr.stopListening() } }, 3_000) }
+                override fun onEndOfSpeech() { if (stopRequestedAt == 0L) stopRequestedAt = SystemClock.elapsedRealtime(); handler.postDelayed({ if (!ended) sr.stopListening() }, 3_000) }
                 override fun onError(error: Int) { finish("Recognition error: $error") }
                 override fun onResults(results: Bundle?) {
                     val transcript = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
