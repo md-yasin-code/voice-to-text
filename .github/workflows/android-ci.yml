@@ -1,12 +1,15 @@
 name: Android CI
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build-debug:
     runs-on: ubuntu-latest
@@ -24,4 +27,39 @@ jobs:
         with:
           name: voiceflow-m21-benchmark-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  build-signed-release:
+    runs-on: ubuntu-latest
+    env:
+      VOICEFLOW_KEYSTORE_BASE64: ${{ secrets.VOICEFLOW_KEYSTORE_BASE64 }}
+      VOICEFLOW_KEYSTORE_PASSWORD: ${{ secrets.VOICEFLOW_KEYSTORE_PASSWORD }}
+      VOICEFLOW_KEY_ALIAS: ${{ secrets.VOICEFLOW_KEY_ALIAS }}
+      VOICEFLOW_KEY_PASSWORD: ${{ secrets.VOICEFLOW_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build signed release APK
+        if: ${{ env.VOICEFLOW_KEYSTORE_BASE64 != '' && env.VOICEFLOW_KEYSTORE_PASSWORD != '' && env.VOICEFLOW_KEY_ALIAS != '' && env.VOICEFLOW_KEY_PASSWORD != '' && github.event_name != 'pull_request' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/voiceflow-release.jks"
+          printf '%s' "$VOICEFLOW_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          export VOICEFLOW_KEYSTORE_PATH="$KEYSTORE_PATH"
+          gradle --no-daemon assembleRelease
+          rm -f "$KEYSTORE_PATH"
+      - name: Upload signed release APK
+        if: ${{ env.VOICEFLOW_KEYSTORE_BASE64 != '' && env.VOICEFLOW_KEYSTORE_PASSWORD != '' && env.VOICEFLOW_KEY_ALIAS != '' && env.VOICEFLOW_KEY_PASSWORD != '' && github.event_name != 'pull_request' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: voiceflow-signed-release-candidate
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
