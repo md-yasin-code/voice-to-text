@@ -22,6 +22,6 @@ jobs:
       - run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: voiceflow-debug-apk
+          name: voiceflow-m21-benchmark-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
