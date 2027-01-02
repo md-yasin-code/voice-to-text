@@ -50,14 +50,15 @@ class TextInsertionService : AccessibilityService() {
                 if (firstDownAt != 0L) {
                     val audio = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
                     audio.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_RAISE, 0)
-                    firstDownAt = 0L; firstConsumed = false
-                    if (volumeHeld) handler.postDelayed(volumeRepeat, 120L)
+                    firstDownAt = 0L
+                    if (volumeHeld) handler.postDelayed(volumeRepeat, 120L) else firstConsumed = false
                 }
             }, 400L)
             return true
         }
         volumeHeld = false
         handler.removeCallbacks(volumeRepeat)
+        if (firstDownAt == 0L) firstConsumed = false
         return firstConsumed
     }
     override fun onServiceConnected() {
