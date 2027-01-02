@@ -8,20 +8,23 @@ val releaseStoreFile = providers.environmentVariable("VOICEFLOW_KEYSTORE_PATH").
 val releaseStorePassword = providers.environmentVariable("VOICEFLOW_KEYSTORE_PASSWORD").orNull
 val releaseKeyAlias = providers.environmentVariable("VOICEFLOW_KEY_ALIAS").orNull
 val releaseKeyPassword = providers.environmentVariable("VOICEFLOW_KEY_PASSWORD").orNull
-val hasReleaseSigning = listOf(
-    releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword
-).all { !it.isNullOrBlank() }
+val hasReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword).all { !it.isNullOrBlank() }
 
 android {
     namespace = "com.voiceflow.ai"
     compileSdk = 35
+    ndkVersion = "27.2.12479018"
 
     defaultConfig {
         applicationId = "com.voiceflow.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0-benchmark"
+        versionCode = 3
+        versionName = "0.3.0-whisper-preview"
+        ndk { abiFilters += listOf("arm64-v8a") }
+        externalNativeBuild {
+            cmake { cppFlags += listOf("-std=c++17", "-O3") }
+        }
     }
 
     if (hasReleaseSigning) {
@@ -39,16 +42,14 @@ android {
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-            if (hasReleaseSigning) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
     }
 
+    externalNativeBuild {
+        cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" }
+    }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
