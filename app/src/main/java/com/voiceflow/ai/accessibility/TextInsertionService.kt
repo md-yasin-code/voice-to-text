@@ -68,8 +68,11 @@ class TextInsertionService : AccessibilityService() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val value = intent?.getStringExtra("text").orEmpty()
             if (value.isNotBlank()) {
-                val ok = insertAtSelection(value)
-                if (!ok) {
+                val passwordField = isPasswordFieldFocused()
+                val ok = if (passwordField) false else insertAtSelection(value)
+                if (!ok && passwordField) {
+                    android.widget.Toast.makeText(this@TextInsertionService, "Password field detected. Nothing inserted or copied.", android.widget.Toast.LENGTH_LONG).show()
+                } else if (!ok) {
                     val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("VoiceFlow transcript", value))
                     android.widget.Toast.makeText(this@TextInsertionService, "Insertion failed; text copied.", android.widget.Toast.LENGTH_LONG).show()
@@ -95,8 +98,12 @@ class TextInsertionService : AccessibilityService() {
         })
         return true
     }
+    private fun isPasswordFieldFocused(): Boolean {
+        val root = rootInActiveWindow ?: return false
+        return findFocused(root)?.isPassword == true
+    }
     private fun findFocused(n: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        if (n.isFocused && n.isEditable && n.isEnabled && !n.isPassword) return n
+        if (n.isFocused && n.isEditable && n.isEnabled) return n
         for (i in 0 until n.childCount) { val child=n.getChild(i) ?: continue; val found=findFocused(child); if (found!=null) return found }
         return null
     }
