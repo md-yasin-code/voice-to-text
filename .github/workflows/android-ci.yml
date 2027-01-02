@@ -19,13 +19,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android native build tools
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle --no-daemon assembleDebug
+      - name: Build debug APK with whisper.cpp
+        run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: voiceflow-m21-benchmark-debug-apk
+          name: voiceflow-whisper-turbo-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
@@ -42,6 +46,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android native build tools
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -60,6 +67,6 @@ jobs:
         if: ${{ env.VOICEFLOW_KEYSTORE_BASE64 != '' && env.VOICEFLOW_KEYSTORE_PASSWORD != '' && env.VOICEFLOW_KEY_ALIAS != '' && env.VOICEFLOW_KEY_PASSWORD != '' && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
-          name: voiceflow-signed-release-candidate
+          name: voiceflow-whisper-turbo-signed-release-candidate
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
