@@ -13,6 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,6 +55,7 @@ class MainActivity : ComponentActivity() {
         var transcript by remember { mutableStateOf("") }
         var language by remember { mutableStateOf("auto") }
         val scope = rememberCoroutineScope()
+        val clipboard = LocalClipboardManager.current
 
         fun beginRecording() {
             if (!loaded || busy || recording) return
@@ -171,6 +174,9 @@ class MainActivity : ComponentActivity() {
                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("YOUR TRANSCRIPT", color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             Text(transcript.ifBlank { "আপনার কথা এখানে টেক্সট হিসেবে দেখা যাবে।" }, style = MaterialTheme.typography.bodyLarge)
+                            if (transcript.isNotBlank()) {
+                                OutlinedButton(onClick = { clipboard.setText(AnnotatedString(transcript)) }, modifier = Modifier.fillMaxWidth()) { Text("Copy transcript") }
+                            }
                         }
                     }
                     Text("Internet is used only when you tap Download & load. Audio transcription runs locally; no audio is uploaded.", color = Muted, style = MaterialTheme.typography.bodySmall)
