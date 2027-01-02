@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.content.ClipData
 import android.content.ClipboardManager
 import com.voiceflow.ai.session.DictationService
+import androidx.core.content.ContextCompat
 
 class TextInsertionService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
@@ -61,7 +62,7 @@ class TextInsertionService : AccessibilityService() {
     }
     override fun onServiceConnected() {
         super.onServiceConnected()
-        registerReceiver(insertReceiver, IntentFilter(DictationService.ACTION_INSERT), RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, insertReceiver, IntentFilter(DictationService.ACTION_INSERT), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
     private val insertReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
