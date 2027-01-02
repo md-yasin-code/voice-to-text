@@ -119,8 +119,7 @@ class MainActivity : ComponentActivity() {
                                         status = if (installed) "Model memory-তে load হচ্ছে…" else "মডেল ডাউনলোড হচ্ছে…"
                                         try {
                                             val modelPath = withContext(Dispatchers.IO) {
-                                                val file = if (models.isInstalled()) models.path()
-                                                else models.download { value -> runOnUiThread { progress = value } }.absolutePath
+                                                val file = models.download { value -> runOnUiThread { progress = value } }.absolutePath
                                                 val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
                                                 val memory = ActivityManager.MemoryInfo()
                                                 manager.getMemoryInfo(memory)
